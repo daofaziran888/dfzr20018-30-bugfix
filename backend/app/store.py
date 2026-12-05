@@ -28,6 +28,8 @@ _CROSS_REFS: dict[str, dict[str, str]] = {
     "purchase": {"关联仓储批次": "warehouse"},
     "shipment": {"关联订单": "purchase", "关联仓储批次": "warehouse"},
     "return_order": {"关联发运单": "shipment", "关联订单": "purchase"},
+    # 撤批发运核验：库管针对撤批仓储批次，核对原车签领与退架实物
+    "withdraw_check": {"关联发运单": "shipment", "关联仓储批次": "warehouse"},
     "annual_output": {"关联采收批次": "harvest", "关联地块": "plot"},
 }
 

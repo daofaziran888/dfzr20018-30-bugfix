@@ -95,9 +95,26 @@ export async function traceEntryChain(
 }
 
 /** 全链路完整性校验：检查所有三条业务链路的跨模块引用是否都有效 */
-export async function checkChains(): Promise<{
-  [variety: string]: { entries: number; errors: string[]; status: string }
-  _summary: { total_chains: number; total_errors: number; all_valid: boolean }
-}> {
+export async function checkChains(): Promise<
+  Record<string, { entries: number; errors: string[]; status: string }> & {
+    _summary: { total_chains: number; total_errors: number; all_valid: boolean }
+  }
+> {
   return await fetchJson('/api/chains/check')
+}
+
+/** 撤批后旧草稿继续报装的冲突判定：原车先补记三箱，还是等库房核证后从原单办 */
+export async function shipmentConflict(
+  shipmentId: string,
+): Promise<{
+  批次已撤批: boolean
+  处置路径: string
+  判定结论: string
+  发运最近动作时间: string | null
+  核验最近动作时间: string | null
+  原签领箱号: string[]
+  退架箱号: string[]
+  退架逐箱可查: { 箱号: string; 退架库位: string; 所属仓批: string; 处置: string }[]
+}> {
+  return await fetchJson(`/api/shipment-conflict/${encodeURIComponent(shipmentId)}`)
 }

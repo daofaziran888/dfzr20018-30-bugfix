@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from app.store import store
@@ -19,6 +20,9 @@ class BaseModuleService:
     NEGATIVE_ACTIONS: list[str] = []
     ACTION_HOLD = None
     CROSS_REF_FIELDS: list[str] = []  # Fields whose values should be validated as cross-refs
+    # 通用级联默认要求所有上游为已确认；撤批发运核验等专门处理撤批异常的模块需关闭，
+    # 改由自身 _validate_entry 执行精确规则（上游仓批必须是已撤回）。
+    CASCADE_VALIDATE: bool = True
 
     def list_entries(
         self,
@@ -71,10 +75,11 @@ class BaseModuleService:
             return None, biz_errors
 
         # Cascade integrity check (upstream status validation)
-        from app.chain import validate_cascade
-        cascade_errors = validate_cascade(self.MODULE, values)
-        if cascade_errors:
-            return None, [f"上游依赖校验失败: {'; '.join(cascade_errors)}"]
+        if self.CASCADE_VALIDATE:
+            from app.chain import validate_cascade
+            cascade_errors = validate_cascade(self.MODULE, values)
+            if cascade_errors:
+                return None, [f"上游依赖校验失败: {'; '.join(cascade_errors)}"]
 
         rows = store.rows(self.MODULE)
         entry = {"id": max((int(row.get("id", 0)) for row in rows), default=0) + 1}
@@ -118,9 +123,17 @@ class BaseModuleService:
             if any(row.get(field) == entry[field] and row['status'] == hold['source_status']
                    for row in store.rows(hold['source'])):
                 return None, hold['message']
+        previous_status = entry.get("status")
         entry["status"] = target
         entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
         entry["abnormal"] = action in self.NEGATIVE_ACTIONS
+        # 状态流转留痕：撤批后两边并行操作（车队补记/库房核证）需凭时间戳判先后
+        entry.setdefault("操作日志", []).append({
+            "action": action,
+            "from_status": previous_status,
+            "to_status": target,
+            "time": datetime.now().isoformat(timespec="seconds"),
+        })
         return entry, f"{self.ENTITY}已{action}"
 
     def _validate_action(self, entry: dict[str, Any], action: str) -> str | None:

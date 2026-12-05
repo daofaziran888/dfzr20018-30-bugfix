@@ -18,6 +18,7 @@ from app.services.certification import CertificationService
 from app.services.purchase import PurchaseService
 from app.services.shipment import ShipmentService
 from app.services.return_order import ReturnOrderService
+from app.services.withdraw_check import WithdrawCheckService
 from app.services.price_trend import PriceTrendService
 from app.services.annual_output import AnnualOutputService
 
@@ -38,6 +39,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "purchase": PurchaseService(),
     "shipment": ShipmentService(),
     "return_order": ReturnOrderService(),
+    "withdraw_check": WithdrawCheckService(),
     "price_trend": PriceTrendService(),
     "annual_output": AnnualOutputService(),
 }
